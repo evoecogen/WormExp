@@ -2,7 +2,7 @@
 
 ## News:
 ### 22.05.2026: 
-In May 2025, WormExp has been updated to v3. The new release includes at least 5760 new gene sets (expression clusters). constructed from all published transcriptomics and proteomics studies across diverse experimental conditions curated by WormBase. Additionally, the new version introduces an improved web interface and new tools, including principal coordinates analysis and clustering, facilitating visualization of enrichment results.
+In May 2026, WormExp has been updated to v3. The new release includes at least 5760 new gene sets (expression clusters). constructed from all published transcriptomics and proteomics studies across diverse experimental conditions curated by WormBase. Additionally, the new version introduces an improved web interface and new tools, including principal coordinates analysis and clustering, facilitating visualization of enrichment results.
 
 ## Description:
 WormExp is a transcriptomics database for Caenorhabditis elegans (C. elegans). Updating the database is instrumental, as conducting gene enrichment analysis is an integral part for studies on C. elegans. It is therefore vital, that such a database is correctly set up and regularly updated. This GitHub repository provides documentation on the update procedure and allows updates from the community to continuously improve the database. 
