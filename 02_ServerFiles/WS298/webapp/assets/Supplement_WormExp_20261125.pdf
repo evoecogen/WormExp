@@ -1,0 +1,550 @@
+Supplementary Document and Manual for WormExp v3.0
+
+Contents
+
+Homepage and gene set enrichment analysis steps ....................................................................... 2
+   Enrichment analysis method ............................................................................................................ 3
+   Enrichment analysis results table .................................................................................................... 4
+
+Overview of downstream exploratory and visualization tools ....................................................... 6
+   Pre-clustering filtering ....................................................................................................................... 6
+   Principal coordinates analysis (PCoA) ............................................................................................ 7
+   Clustering method .............................................................................................................................. 8
+      Rerun PCoA / clustering parameters........................................................................................... 8
+      Mathematical definitions for distance metrics used: ............................................................. 10
+      How to interpret the visualisations and leading terms table ..................................................11
+      Recommendations for rerunning PCoA and clustering analyses ......................................... 16
+      References .................................................................................................................................... 18
+Homepage and gene set enrichment analysis steps
+
+The homepage guides users to start their analysis with WormExp v3.0. As shown by red
+numbers and arrows on the image below, the main steps are:
+
+                                                                                  1. Upload: Users can upload
+                                                                                  a list of C. elegans gene
+                                                                                  identifiers (e.g., eat-4, ZK512.6,
+                                                                                  WBGene00001135) by clicking
+                                                                                  Choose File, or pasting the
+                                                                                  identifiers into the input text
+                                                                                  pane. WormExp accepts one
+                                                                                  gene per line. In case of multiple
+                                                                                  identifiers for the same gene
+                                                                                  they should be separated by
+                                                                                  either commas, spaces or tabs.
+                                                                                  When both IDs and gene names
+                                                                                  are provided on the same line,
+                                                                                  they must correspond to the
+                                                                                  same gene.
+                                                                                  Inconsistent identifiers trigger
+                                                                                  an error message indicating
+                                                                                  affected lines.
+
+                                              After upload, statistics for
+                                                gene list is shown here
+
+WormExp validates submitted identifiers against the implemented WormBase annotation
+(WS298). Recognized identifiers are accepted regardless of their recorded status (live, dead, or
+suppressed), which can be inspected under See details.
+However, unrecognized identifiers are listed under unknown list, accompanied by an
+unmatched identifier warning, and are excluded from the analysis. WormExp does not
+automatically convert outdated identifiers. Users can consult the WormBase ID conversion tool
+to resolve unmatched identifiers.
+
+Users can also upload a custom gene list as the background/reference population by changing
+Select a type to background, instead of using the default background comprising all genes in
+the WormExp database. The choice of background should reflect the biological question and,
+importantly, the genes eligible for inclusion in the analysis. For example, when analyzing
+differentially expressed genes from an RNA-seq experiment, the background should ideally
+comprise all genes that were adequately measured and eligible for differential expression
+testing, rather than the entire annotated genome. This helps reduce potential biases in
+enrichment analysis.
+
+2. Analysis: Use the uploaded list to run geneset enrichment analysis.
+
+Please note that any uploaded dataset or generated result is deleted after 30 minutes because of
+memory limitation.
+
+Enrichment analysis method
+
+Gene set enrichment analysis is performed using a one tailed hypergeometric test (equivalent
+to Fisher‚Äôs exact test) implemented through the Apache commons library (Apache Software
+Foundation, 2016) [1]. Briefly, the test assesses whether the probability of the observed overlap
+between the query gene list and a curated gene set is greater than expected by chance, given
+the total background size. The raw p-values are then corrected for multiple testing using both
+Bonferroni correction and Benjamini-Hochberg false discovery rate (FDR) correction.
+To illustrate this process, let us assume a query gene list with 190 differentially regulated genes,
+a curated gene set with 290 genes (part of WormExp v3.0), the population size (background of
+all considered genes) is 32813, and then 18 of the 190 genes from the query overlap with genes
+in the curated geneset. Then the 2x2 contingency table for the Fisher‚Äôs exact test is:
+
+                  Background
+
+present  present          Absent        total
+absent      18           190 - 18       190
+ total            32813-290-190+18  32813-190
+         290-18        32813-290      32813
+           290
+
+                  Background
+
+         18                   172
+
+         272      32351
+
+The one tailed (greater than 18) p-value is 1.16 x 10.-13 This is before correction for multiple
+testing.
+
+Enrichment analysis results table
+
+The results for enrichment analysis are shown in a new or separate tab as a table. As shown in
+the illustration below, the table includes the name of the curated gene set (Set Name); a brief
+description of the curated gene set (Description); a link to Wormbase database, to obtain more
+detailed information on experimental design, conditions, mutants, genes information, etc., for
+the curated gene set (Reference); the number of genes in the respective curated gene set (Set
+Size); the number of overlapping genes between the query gene list and the respective curated
+gene set (Overlap); the number of genes in the uploaded query gene list (QuerySize); the
+background size, that is the total number of genes in the entire database (Background); the
+inferred p-value before multiple testing correction (P-value); and two adjusted p-values
+(Bonferroni and FDR (BH)).
+The user can filter the enrichment results based on the desired minimum overlapping genes
+(Thresholds: Count) and/or on the probability (Probability; either p-value, Bonferroni or FDR). The
+results can be downloaded as a table with the ability to include the overlapping genes between
+the query and the curated list (Shared IDs), unique genes for the query (UID of input) and unique
+genes for the curated gene set (UID of Curated Set). Please note that selecting all three options
+may increase the download file sizes.
+
+The number of overlapping genes (Overlap) is linked to a pop-up window (shown below) that
+displays the overlapping genes and a brief overview or description of each gene. Users can also
+search for specific genes using the search bar.
+Overview of downstream exploratory and visualization tools
+
+The enrichment results table is often too large to interpret directly, and presents a particular
+challenge when the goal is to identify major groups of related enrichment terms, terms most
+similar to the input geneset, strong within-cluster overlap patterns, and central or highly
+connected terms within the enrichment landscape. For this reason, we implemented the
+following exploratory multivariate statistical analysis and visualization tools.
+
+3: Run PCoA: Clicking Run PCoA submits the enrichment results for further exploratory
+analysis. Gene sets passing the Benjamini-Hochberg false discovery rate (FDR) threshold are
+retained, subject to additional overlap and similarity filters. Pairwise distances between
+retained gene sets is calculated and used for principal coordinate analysis (PCoA) and
+clustering. The workflow generates four interactive visualizations:
+
+    (i) a PCoA plot showing relationships among enriched gene sets
+    (ii) an Input Similarity plot showing the similarity of enriched gene sets to the submitted
+
+             gene list
+    (iii) a term similarity network illustrating relationships among enriched gene sets
+    (iv) a heatmap showing pairwise gene overlap among terms within a selected cluster.
+Pre-clustering filtering
+
+Let Ì†µÌ±Ñ represent the input gene list, Ì†µÌ∞∫Ì†µÌ±° the genes belonging to gene set/term t, and Ì†µÌ±ÇÌ†µÌ±° = Ì†µÌ±Ñ Ì†µÌ±õ Ì†µÌ∞∫Ì†µÌ±°
+the genes shared between the input and term. The following steps are applied sequentially
+before clustering.
+
+  I. Statistical significance ‚Äì Gene sets with FDR ‚â§ 0.05 are retained. Genes sets identical
+         to the input gene list are excluded from clustering to avoid redundant observations but
+         identified separately in the visualizations.
+
+ II. Gene-set size ‚Äì Terms are retained if their gene set size satisfy:
+
+max(2, 0.05|Ì†µÌ±Ñ|) ‚â§ |Ì†µÌ∞∫Ì†µÌ±°| ‚â§ 30 000
+
+where |Q| is the number of genes in the input list and |Ì†µÌ∞∫Ì†µÌ±°| is the number of genes in term
+t. This helps to remove gene sets that are too small.
+
+III. Input distance ‚Äì Terms are required to have a distance ‚â§ 0. 99 from the input gene set.
+
+The default metric is Jaccard distance:
+
+Ì†µÌ±ëÌ†µÌ∞Ω(Ì†µÌ±Ñ, Ì†µÌ∞∫Ì†µÌ±°)  =                        Ì†µÌøè  ‚àí  | Ì†µÌ±Ñ Ì†µÌ≤è Ì†µÌ∞∫Ì†µÌ±° |
+                                                | Ì†µÌ±Ñ Ì†µÌ≤ñ Ì†µÌ∞∫Ì†µÌ±° |
+
+IV. Absolute overlap ‚Äì Terms are required to share a minimum number of genes with input:
+
+|Ì†µÌ±ÇÌ†µÌ±°| ‚â• Ì†µÌ≤éÌ†µÌ≤ÇÌ†µÌ≤ô(Ì†µÌøë, Ì†µÌøé. Ì†µÌøéÌ†µÌøè|Ì†µÌ±Ñ|)
+These two filters (iii & iv), focuses clustering on terms with a measurable relationship
+
+to the query and reduce the influence of weakly connected terms.
+
+V. Term coverage ‚Äì Term coverage is defined as the percentage of genes within a term
+
+that are present in the input gene list:
+
+                  Ì†µÌ∞∂Ì†µÌ±°  =  | Ì†µÌ±∂Ì†µÌ≤ï |       √ó  Ì†µÌøèÌ†µÌøéÌ†µÌøé
+                           | Ì†µÌ±ÆÌ†µÌ≤ï |
+
+Terms are retained if their coverage is at or above the 70th percentile of coverage among
+
+remaining terms, with a fixed minimum of 5%. These are default and can be changed
+
+and rerun again:
+
+                  Ì†µÌ∞∂Ì†µÌ±° ‚â• Ì†µÌ±öÌ†µÌ±éÌ†µÌ±•(Ì†µÌ±É70(Ì†µÌ∞∂), 5)
+
+Here, Ì†µÌ±É70 (Ì†µÌ∞∂) represents the 70th percentile of observed term coverage, expressed in
+percentage points. The default threshold retains approximately the highest 30% of terms
+by coverage.
+
+These filtering steps are applied to prioritize gene sets for exploratory visualization and
+clustering, rather than as additional statistical significance tests.
+
+Principal coordinates analysis (PCoA)
+
+Classical principal coordinates analysis (PCoA) [6] is applied to the pairwise distance matrix
+comprising the retained gene sets and the input gene set, using the selected distance metric
+(Jaccard distance by default). The first two principal coordinates (PCoA1 and PCoA2) are used
+to visualize relationships among gene sets. Where the proportion of the negative eigenvalues
+exceeds 1% of the total absolute eigenvalue magnitude, a Lingoes correction is applied to
+obtain a Euclidean representation of the distances. The proportion of variation represented by
+each axis is then calculated from its eigenvalue relative to the sum of positive eigenvalues.
+
+    How to interpret the PCoA ordination
+
+    ‚Ä¢ Gene sets positioned close together basically exhibit greater similarity under the
+         selected distance metric, whereas those farther apart are more dissimilar.
+
+    ‚Ä¢ The input gene set is included as a reference point.
+    ‚Ä¢ However, these spatial relationships should be interpreted as approximations since the
+
+         two-dimensional ordination does not necessarily preserve all pairwise distances.
+    ‚Ä¢ Importantly gene sets identical to the input are displayed with small visual offsets to
+
+         prevent overlapping points. Such offsets do not represent actual ordination distances.
+Clustering method
+
+Clustering is performed on the full precomputed pairwise distance matrix among the retained
+gene sets rather than their two-dimensional PCoA coordinates, avoiding information loss
+associated with dimensionality reduction. Each evaluated configuration is summarized by its
+number of clusters, fraction of unassigned terms, fraction of all terms in the largest cluster, and
+silhouette score. Silhouette scores are calculated using the precomputed distances among
+assigned terms when at least two clusters are identified.
+
+In automatic default mode, the workflow compares two clustering approaches; Hierarchical
+Density-Based Spatial Clustering of Applications with Noise (HDBSCAN) [7, 8] and
+agglomerative hierarchical clustering with average linkage [9‚Äì11].
+
+The default HDBSCAN parameter grid evaluates minimum cluster sizes (min_cluster_size) of 5,
+8, 10 and 15, combined with min_samples values of 2, 3, 5, 8, and 10. HDBSCAN allows terms
+that do not meet the required density criteria to remain unassigned. This category represents
+terms not assigned to a retained cluster under the selected clustering parameters, rather than
+a separate biological class or an additional cluster. Importantly, unassigned terms are not
+necessarily biologically unimportant and may represent distinct or weakly connected
+enrichment signals.
+
+Agglomerative clustering is evaluated using 2, 3, or 4 clusters. The optimal configuration is
+then determined using a composite score that rewards, cluster separation and the proportion
+of assigned terms. Alternatively, users could restrict the analysis to a specific clustering
+method.
+
+Rerun PCoA / clustering parameters
+Users can rerun the PCoA and clustering analyses with modified parameters to explore gene
+set relationships and customize the resulting visualizations.
+
+Clustering method: Users can select hdbscan only, agglomerative only or automatic comparison
+(default). The automatic comparison runs both clustering approaches and selects the
+configuration with the highest evaluation score.
+
+Term-term and term-query ranking distance: Three distance metrics are available, Jaccard
+(default), Tversky and Weighted. These metrics determine how similarities between gene sets
+is quantified. Term‚Äìterm distances are used to characterize relationships among enriched
+gene sets, while term‚Äìquery distances quantify their similarity to the input gene list. The
+selected metrics inform input-distance ranking, PCoA, clustering, and network construction.
+
+Jaccard distance: Jaccard similarity [2] measures the proportion of shared genes relative to
+the union of two gene sets, assigning equal importance to all genes. Jaccard distance is
+calculated as one minus Jaccard similarity.
+
+Weighted Jaccard distance: Weighted Jaccard [3] extends the standard Jaccard measure by
+assigning different weights to genes. WormExp uses a TF-IDF-like weighting scheme [4] based
+on gene occurrence across the evaluated gene sets including the input gene list. Genes
+occurring in many sets receive lower weights, whereas less frequently represented genes
+contribute more strongly to the similarity calculation.
+
+Tversky distance: Tversky similarity [5] allows asymmetric comparisons between gene sets by
+assigning different penalties to genes unique to either set. This can be useful when comparing
+enriched gene sets with the input gene list, particularly when the direction of comparison is
+relevant. Tversky distance is calculated as one minus Tversky similarity.
+
+Overlap percentile: This parameter specifies a percentile-based threshold for retaining terms
+according to their overlap-related scores. Higher percentile values apply more stringent
+filtering, whereas lower values retain a broader range of terms for downstream PCoA and
+clustering.
+
+Minimum term coverage (%): Specifies the minimum percentage of genes within a term that
+must overlap with the input gene list. Higher values impose stricter filtering and prioritize terms
+with greater representation of query genes.
+
+HDBSCAN minimum cluster size: Controls the smallest number of terms required to form a
+retained cluster. Increasing this value generally favors larger clusters and may leave more terms
+unassigned.
+HDBSCAN minimum samples: Controls the conservativeness of local density estimation.
+Higher values impose stricter density requirements and may increase the proportion of terms
+classified as noise or unassigned.
+
+Heatmap group: Determines which cluster is displayed in the gene-overlap heatmap. By default,
+the largest cluster is selected, but users can choose another cluster or the unassigned category
+and rerun the analysis. The heatmap displays the top 30 terms by default, ranked by FDR,
+together with their input distances. Heatmap top N adjusts the number of displayed terms, while
+heatmap width (px) and heatmap height (px) control the plot dimensions.
+
+Network fraction/cluster: Controls the proportion of terms selected from each cluster for
+network visualization. Together with Network minimum/cluster and Network maximum/cluster,
+this parameter determines the number of terms displayed per cluster, helping users adjust
+network density and readability.
+
+Network edge distance threshold ‚Äì Controls the maximum pairwise distance permitted
+between connected gene sets. An edge is displayed when the distance between two terms is
+at or below the specified threshold. Lower thresholds retain only more similar terms as
+connected pairs, producing a sparser network, whereas higher thresholds allow additional
+connections.
+
+Mathematical definitions for distance metrics used:
+
+Jaccard similarity and distance (the default):
+
+Ì†µÌ∞Ω(Ì†µÌ∞¥,                                     Ì†µÌ∞µ)  =  |Ì†µÌ∞¥  ‚à©  Ì†µÌ∞µ|
+                                                   |Ì†µÌ∞¥  ‚à™  Ì†µÌ∞µ|
+
+Ì†µÌ±ëÌ†µÌ∞Ω(Ì†µÌ∞¥, Ì†µÌ∞µ) = 1 ‚àí Ì†µÌ∞Ω(Ì†µÌ∞¥, Ì†µÌ∞µ)
+
+Weighted Jaccard similarity and distance:
+
+Ì†µÌ∞ΩÌ†µÌ±§ (Ì†µÌ∞¥,                                  Ì†µÌ∞µ)  =  ‚àëÌ†µÌ±î‚ààÌ†µÌ∞¥Ì†µÌ±õÌ†µÌ∞µ  Ì†µÌºîÌ†µÌ±î
+                                                   ‚àëÌ†µÌ±î‚ààÌ†µÌ∞¥Ì†µÌ±¢Ì†µÌ∞µ  Ì†µÌºîÌ†µÌ±î
+
+Ì†µÌ±ëÌ†µÌºî(Ì†µÌ∞¥, Ì†µÌ∞µ) = 1 ‚àí Ì†µÌ∞ΩÌ†µÌºî(Ì†µÌ∞¥, Ì†µÌ∞µ)
+
+Ì†µÌºîÌ†µÌ±î represents the weight assigned to gene g and is calculated as follows
+                                                Ì†µÌ±Å
+
+                                  Ì†µÌºîÌ†µÌ±î = Ì†µÌ±ôÌ†µÌ±úÌ†µÌ±î (Ì†µÌ±ìÌ†µÌ±î)
+Where Ì†µÌ±ìÌ†µÌ±î is the number of terms containing gene Ì†µÌ±î, and Ì†µÌ±Å is the total number of sets used to
+compute weights?
+
+Tversky similarity and distance:
+
+                                                                  |Ì†µÌ∞¥ ‚à© Ì†µÌ∞µ|
+                                   Ì†µÌ±áÌ†µÌªº,Ì†µÌªΩ(Ì†µÌ∞¥, Ì†µÌ∞µ) = |Ì†µÌ∞¥ ‚à© Ì†µÌ∞µ| + Ì†µÌªº|Ì†µÌ∞¥ ‚àñ Ì†µÌ∞µ| + Ì†µÌªΩ|Ì†µÌ∞µ ‚àñ Ì†µÌ∞¥|
+
+                                              Ì†µÌ±ëÌ†µÌ±á(Ì†µÌ∞¥, Ì†µÌ∞µ) = 1 ‚àí Ì†µÌ±áÌ†µÌªº,Ì†µÌªΩ(Ì†µÌ∞¥, Ì†µÌ∞µ)
+
+When Tversky distance is selected, the set values Ì†µÌªº = 0.7 and Ì†µÌªΩ = 0.3 are used to control rela-
+tive penalties for genes unique to sets A and B respectively. For term‚Äìquery comparisons, A
+represents the input gene list and B the enriched term, assigning a greater penalty to query
+genes absent from the term. For term‚Äìterm comparisons, distances calculated in both direc-
+tions are averaged to obtain a symmetric distance matrix for PCoA, clustering, and network
+analysis.
+
+How to interpret the visualisations and leading terms table
+
+PCoA scatter plot
+
+Show/hide
+  cluster
+
+           Adjust cluster opacity
+The interactive PCoA scatter plot displays the retained enriched gene sets (terms) and the input
+gene set in two dimensions. Each term is colored according to its cluster membership or
+classified as unassigned, with point size scaled by the number of genes overlapping with the
+input gene list. The input gene list is represented by a black diamond, serving as a reference
+point. The plot labels up to five terms nearest to the input, representatives of each available
+cluster, and any explicitly selected terms to facilitate interpretation. Terms identical to the input
+gene set are displayed with small visual offsets to prevent overlapping points.
+
+The spatial arrangement reflects relationships among gene sets based on the selected
+ordination distance metric. However, distances in the two-dimensional representation may not
+fully preserve the original pairwise distances. Furthermore, the distance metric used for term‚Äì
+query ranking can differ from that used for ordination.
+
+The interactive Plotly visualization also allows users to show or hide individual clusters through
+the legend, adjust point opacity independently for each cluster and the unassigned group, hover
+over points to view additional gene-set information, and zoom into regions of interest. Users
+can download the visualization as an interactive html file, an editable svg image, or a tsv file
+containing the plotted data, including the input reference point.
+
+The input similarity plot
+
+                                           90th percentile
+The Input Similarity plot provides an interactive visualization of how each retained gene set
+(term) relates to the input gene list. The x-axis represents input similarity, and y-axis represents
+term coverage, defined as the percentage of genes within a term that overlap with the input
+gene list. Terms positioned in the upper-right region therefore exhibit both greater similarity to
+the query and higher term coverage. Points are colored according to cluster membership,
+consistent with the PCoA scatter plot.
+
+A dashed vertical line indicates the 90th percentile of input similarity among plotted terms.
+Terms to the right of this threshold represent approximately the highest 10% by similarity,
+although ties may affect the exact proportion. Unlike the two-dimensional PCoA representation,
+this plot directly displays the calculated term‚Äìquery similarity.
+
+The interactive visualization also allows users to show or hide clusters through the legend,
+independently adjust point opacity for each cluster, hover over points to inspect additional
+gene-set information, and zoom into regions of interest. The plot can be downloaded as an
+interactive html file, an editable svg image, or a tsv file containing the plotted term data.
+
+Clustered overlap heatmap
+
+The overlap heatmap visualizes pairwise gene sharing among enriched gene sets (terms)
+within a selected cluster. By default, WormExp displays the largest assigned cluster, although
+users can select other clusters or the unassigned group. For row term Ì†µÌ±ñ and column term Ì†µÌ±ó the
+directional overlap percentage is calculated as:
+
+                           Ì†µÌ∞ªÌ†µÌ±ñÌ†µÌ±ó  =       |  Ì†µÌ∞∫Ì†µÌ±ñ Ì†µÌ±õ    Ì†µÌ∞∫Ì†µÌ±ó  |
+                                      100        |Ì†µÌ∞∫Ì†µÌ±ñ|
+
+where Ì†µÌ∞∫Ì†µÌ±ñ and Ì†µÌ∞∫Ì†µÌ±ó represent the genes belonging to terms Ì†µÌ±ñ and Ì†µÌ±ó, respectively. Because the
+overlap is normalized to the size of the row term, the resulting matrix is asymmetric, meaning
+that Ì†µÌ∞ªÌ†µÌ±ñÌ†µÌ±ó and Ì†µÌ∞ªÌ†µÌ±óÌ†µÌ±ñ may differ.
+
+A hierarchical dendrogram orders terms according to their overlap profiles, independently of
+the clustering algorithm used to assign terms to clusters. An adjacent annotation track displays
+the statistical significance of each term as ‚àíÌ†µÌ±ôÌ†µÌ±úÌ†µÌ±î10(Ì†µÌ∞πÌ†µÌ∞∑Ì†µÌ±Ö).
+For readability, the heatmap displays up to 30 terms by default, prioritized by ascending FDR,
+with ties resolved by input distance, term size, and term name. Users can adjust this number
+using Heatmap top N. Blocks of high overlap can help identify redundant gene sets, related
+functional subgroups, or distinct patterns of gene sharing within a cluster. Biological
+interpretation requires examining the corresponding term annotations and overlapping genes.
+Similar overlap-based visualizations have previously been applied in C. elegans gene-set
+enrichment analysis [13].
+
+Term network plot
+
+The term network plot [14] provides a selective visualization of relationships among enriched
+gene sets. It displays leading terms from each assigned cluster, up to five terms nearest to the
+input gene set, and input-equivalent terms. By default, 50% of the available leading terms from
+each cluster are selected, subject to a minimum of 2 and a maximum of 50 terms, where
+available.
+Each node represents a gene set, and an edge connects two selected terms when their pairwise
+distance under the selected term‚Äìterm distance metric is at or below the specified threshold
+(default = 0.90). Edge similarity is calculated as 1 ‚Äì Ì†µÌ±ë, where Ì†µÌ±ë represents the pairwise distance,
+with thicker edges indicating greater similarity. Node size reflects weighted degree (total
+similarity score), defined as the sum of similarities across all connected terms. Unlike
+connection count, weighted degree captures both the number and strength of connections. It
+is a descriptive network measure rather than an indicator of statistical significance.
+
+Users can adjust the proportion of terms selected per cluster (Network fraction/cluster, default
+= 0.50), the minimum and maximum number of terms per cluster (Network minimum/cluster,
+default = 2; Network maximum/cluster, default = 50), and the Network edge distance threshold
+(default = 0.90). These settings control network density and readability. When the underlying
+analytical results remain cached, the network can be regenerated without recalculating the
+distance matrix, PCoA coordinates, or cluster assignments.
+
+Hovering over nodes reveals additional information, including the term name, cluster
+membership, gene overlap, FDR, input distance, connection count, and total similarity score.
+Pairwise edge distances and similarities are available in the downloadable network edges TSV
+file. A weighted spring layout determines node positions, which should be interpreted as a
+qualitative representation of connectivity rather than exact pairwise distances. The network
+therefore complements the PCoA ordination by highlighting relationships among selected
+enriched gene sets.
+Leading terms per cluster
+
+Following clustering, WormExp generates a leading-terms table for each assigned cluster and,
+where applicable, the unassigned group. Within each group, terms are retained if their term
+coverage (the percentage of genes in a term that overlap with the input gene list) meets the
+configured percentile threshold (25th percentile in the example shown). This post-clustering
+filter determines which terms appear in the summary table and are eligible for subsequent
+network selection, without altering the PCoA coordinates or cluster assignments.
+Terms are ranked by decreasing number of overlapping genes, with ties resolved by increasing
+FDR. The table reports cluster membership, term name, FDR, gene-set size, number of
+overlapping genes, term coverage, input coverage, and distance to the input gene set. Term
+coverage represents the percentage of a term's genes found in the input list, whereas input
+coverage represents the percentage of the input genes represented in that term.
+The table provides a prioritized overview of representative gene sets within each cluster,
+facilitating the identification of shared biological themes and potentially informative terms. The
+network visualization subsequently selects a subset of leading terms from assigned clusters,
+together with additional terms nearest to the input gene set. Users can download the leading
+terms table containing the filtered cluster representatives or the all-input similarity terms table
+containing all plotted terms, including those excluded from the leading-terms summary.
+Recommendations for rerunning PCoA and clustering analyses
+When PCoA is launched from the enrichment results table, the workflow uses a default overlap
+percentile of 70% and minimum term coverage of 5%. Term coverage is defined as the
+percentage of genes within a term that overlap with the input gene list. The 70th percentile
+threshold retains approximately the highest 30% of terms by coverage among those passing
+the preceding filters, while the additional 5% minimum may exclude further terms.
+Depending on the research objective, users can adjust these thresholds to explore different
+levels of gene-set representation. Lowering the overlap percentile, for example to 25%, retains
+more terms, including those with lower coverage. Conversely, increasing the minimum term
+coverage to 10% or 20% applies a stricter threshold, prioritizing terms with greater
+representation of input genes. Less stringent filtering may reveal additional functional themes
+but does not necessarily produce more clusters. The selected percentile also influences which
+terms are included as cluster representatives.
+
+Under Automatic comparison, leaving the HDBSCAN parameters unspecified allows WormExp
+to evaluate multiple parameter combinations and compare HDBSCAN with agglomerative
+clustering. The preferred configuration is selected using a composite score that considers
+silhouette score, and the proportion of assigned terms.
+
+The Selected clustering method panel summarizes the chosen configuration and, when
+applicable, provides alternative HDBSCAN settings that favor greater assignment coverage or
+finer clustering. Users can select these suggested parameters and rerun the analysis to explore
+different clustering structures. A higher silhouette score indicates stronger separation relative
+to within-cluster dissimilarity among assigned terms but does not necessarily imply greater
+biological relevance. Users should therefore interpret clustering results alongside gene overlap,
+enrichment significance (FDR), and the biological functions represented by the gene sets.
+Expected effects of parameter adjustment on PCoA and clustering analysis
+
+       Parameter adjustment                   Expected effect                                      Potential trade-off
+
+Lower overlap percentile (70% ‚Üí 25%)  Retains more gene sets, including                        May include weakly related terms
+                                      those with lower term coverage
+                                                                                               May exclude broader, biologically
+Higher minimum term coverage (5% ‚Üí 20%) Prioritizes terms with greater                         relevant gene sets
+                                                                representation of query genes
+
+Higher HDBSCAN min_cluster_size       Favors larger clusters                                   Smaller clusters may become
+Higher HDBSCAN min_samples            Applies stricter density requirements                    Unassigned
+
+                                                                                               May increase unassigned terms
+
+Higher cluster assignment coverage    Includes a greater proportion of terms May reduce cluster separation
+Finer clustering                      in clusters
+
+                                      May distinguish additional functional                    May produce smaller clusters
+                                      subgroups                                                that are more sensitive to
+                                                                                               parameter changes
+
+References
+
+[1] Rivals I, Personnaz L, Taing L, et al. Enrichment or depletion of a GO category within a
+       class of genes: which test? Bioinformatics 2007; 23: 401‚Äì407.
+
+[2] Chung NC, Miasojedow B, Startek M, et al. Jaccard/Tanimoto similarity test and
+       estimation methods for biological presence-absence data. BMC Bioinformatics 2019;
+       20: 644.
+
+[3] Ioffe S. Improved Consistent Sampling, Weighted Minhash and L1 Sketching. In: 2010
+       IEEE International Conference on Data Mining, pp. 246‚Äì255.
+
+[4] Salton G, Buckley C. Term-weighting approaches in automatic text retrieval. Inf Process
+       Manag 1988; 24: 513‚Äì523.
+
+[5] Tversky A. Features of similarity. Psychol Rev 1977; 84: 327‚Äì352.
+
+[6] Gower JC. Some distance properties of latent root and vector methods used in
+       multivariate analysis. Biometrika 1966; 53: 325‚Äì338.
+
+[7] Campello RJ, Moulavi D, Sander J. Density-based clustering based on hierarchical
+       density estimates. In: Pacific-Asia Conference on Knowledge Discovery and Data Mining.
+       Springer, 2013, pp. 160‚Äì172.
+[8] McInnes L, Healy J, Astels S. hdbscan: Hierarchical density based clustering. J Open
+       Source Softw 2017; 2: 205.
+
+[9] Sokal RR, Michener CD, others. A statistical method for evaluating systematic
+       relationships.
+
+[10] Kaufman L, Rousseeuw PJ. Finding Groups in Data: An Introduction to Cluster Analysis.
+       John Wiley & Sons, 2009.
+
+[11] Murtagh F, Contreras P. Algorithms for hierarchical clustering: an overview, II. WIREs
+       Data Min Knowl Discov 2017; 7: e1219.
+
+[12] Inc PT. Collaborative data science, Montreal, QC: Plotly Technologies Inc.
+
+[13] Petersen C, Hamerich IK, Adair KL, et al. Host and microbiome jointly contribute to
+       environmental adaptation. ISME J 2023; 17: 1953‚Äì1965.
+
+[14] Hagberg A, Swart PJ, Schult DA. Exploring network structure, dynamics, and function
+       using NetworkX. LA-UR-08-05495; LA-UR-08-5495, Los Alamos National Laboratory
+       (LANL), https://www.osti.gov/biblio/960616 (1 January 2008, accessed 26 May 2026).
+

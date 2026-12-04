@@ -1,0 +1,10 @@
+matplotlib
+networkx
+numpy
+openpyxl
+pandas
+plotly
+scikit-learn
+scipy
+hdbscan
+xlrd
