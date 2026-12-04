@@ -1,0 +1,23 @@
+{
+  "annotation_release": "WS298",
+  "source_url": "https://ftp.ebi.ac.uk/pub/databases/wormbase/releases/WS298/species/c_elegans/PRJNA13758/c_elegans.PRJNA13758.WS298.canonical_geneset.gtf.gz",
+  "source_file": "c_elegans.PRJNA13758.WS298.canonical_geneset.gtf.gz",
+  "source_sha256": "86678b0013c5bd92d7044a4c83eccee72238ce9ffd1799b1d547f08881009f81",
+  "derived_file": "data/annotation/WS298_gene_biotypes.tsv",
+  "derived_sha256": "a07ac25ee48adba3a92ff0b1192fb75aaa5f997ec862e845d13a2d2c8c6878e7",
+  "gene_count": 46926,
+  "biotype_counts": {
+    "protein_coding": 19983,
+    "snoRNA": 346,
+    "ncRNA": 7763,
+    "pseudogene": 2131,
+    "piRNA": 15363,
+    "lincRNA": 194,
+    "tRNA": 634,
+    "antisense_RNA": 100,
+    "miRNA": 261,
+    "snRNA": 129,
+    "rRNA": 22
+  },
+  "missing_gene_policy": "Unclassified; never infer biotype from an identifier"
+}

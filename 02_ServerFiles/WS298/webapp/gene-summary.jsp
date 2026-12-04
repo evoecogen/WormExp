@@ -1,0 +1,1 @@
+<%@ page contentType="application/json; charset=UTF-8" pageEncoding="UTF-8" session="false" trimDirectiveWhitespaces="true" import="com.demo.util.GeneSummaryData" %><% out.clearBuffer(); GeneSummaryData.respond(application, request, response); %>
